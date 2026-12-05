@@ -29,6 +29,9 @@ apply_acceleration_hooks(LLAMA_CPP_STORAGE)
 def get_auto_chat_handler(model_name):
     """根据模型名称自动推断对话格式处理器（使用ChatHandlerManager）"""
     model_lower = model_name.lower()
+    # Qwen4 复用 Qwen35ChatHandler（Qwen3.5 家族 ChatML/思考模板），使用独立显示名以启用针对性优化
+    if "qwen4" in model_lower:
+        return "Qwen4-Thinking" if "thinking" in model_lower else "Qwen4"
     # Qwen3.8 复用 Qwen35ChatHandler，但使用独立显示名以启用针对性优化
     # ternary：Ternary-Bonsai 等 qwen3.8 底座变体，文件名不含 qwen3.8 关键字，同样按 Qwen3.8 处理
     if "qwen3.8" in model_lower or "qwen38" in model_lower or "ternary" in model_lower:
@@ -116,6 +119,11 @@ class omni_llm_model_loader:
             if "mmproj" in f.lower():
                 continue
 
+            # Qwen4 等分片模型的外部 PLE n-gram 嵌入表不是可独立加载的主模型，排除出主模型列表
+            _low_f = f.lower()
+            if "-ple" in _low_f or "_ple" in _low_f or _low_f.startswith("ple"):
+                continue
+
             # 排除ASR/TTS等专用语音模型（保留 Omni 全模态模型）
             if _is_speech_only_model(f):
                 continue
@@ -197,6 +205,7 @@ class omni_llm_model_loader:
             "optional": {
                 "tensor_split": ("STRING", {"default": "", "tooltip": "多GPU tensor分割比例，格式：0.5,0.5（单GPU留空）"}),
                 "ctx_checkpoints": ("INT", {"default": 0, "min": 0, "max": 64, "step": 1, "tooltip": "混合注意力模型的KV检查点数量：0=推荐（单轮工作流，消除生成结束时的PCIe I/O卡顿），多轮对话的滑窗模型可设16以启用前缀回滚复用"}),
+                "model_shards": ("STRING", {"default": "", "tooltip": "分片GGUF外部文件（如Qwen4的PLE n-gram嵌入表），逗号分隔；相对路径基于LLM模型目录。需要llama-cpp-python 0.4.10+"}),
             }
         }
     
@@ -231,7 +240,7 @@ class omni_llm_model_loader:
         return None
     
     @classmethod
-    def IS_CHANGED(s, model, enable_mmproj, mmproj, mtp_mode, n_ctx, n_gpu_layers, vram_limit, image_max_tokens, attention_type="Auto", tensor_split="", ctx_checkpoints=0):
+    def IS_CHANGED(s, model, enable_mmproj, mmproj, mtp_mode, n_ctx, n_gpu_layers, vram_limit, image_max_tokens, attention_type="Auto", tensor_split="", ctx_checkpoints=0, model_shards=""):
         if LLAMA_CPP_STORAGE.llm is None:
             return float("NaN") 
         
@@ -274,6 +283,12 @@ class omni_llm_model_loader:
                 auto_n_ctx = 4096
         elif ("qwen3-vl" in model_lower or "qwen3vl" in model_lower) and enable_mmproj:
             image_min_tokens = 1024
+        elif "qwen4" in model_lower:
+            # Qwen4 需要至少 8192 上下文；多模态时沿用 256 图像 token 基线
+            if auto_n_ctx < 8192:
+                auto_n_ctx = 8192
+            if enable_mmproj:
+                image_min_tokens = 256
         
         # 注意：不包含model_path字段，因为它是动态计算的
         # 只包含用户可配置的参数，避免不必要的重新加载
@@ -291,10 +306,11 @@ class omni_llm_model_loader:
             "attention_type": attention_type,
             "tensor_split": tensor_split,
             "ctx_checkpoints": ctx_checkpoints,
+            "model_shards": model_shards,
         }
         return json.dumps(custom_config, sort_keys=True, ensure_ascii=False)
     
-    def loadmodel(self, model, enable_mmproj, mmproj, mtp_mode="Auto", n_ctx=8192, n_gpu_layers=-1, vram_limit=-1, image_max_tokens=0, attention_type="Auto", tensor_split="", ctx_checkpoints=0, **kwargs):
+    def loadmodel(self, model, enable_mmproj, mmproj, mtp_mode="Auto", n_ctx=8192, n_gpu_layers=-1, vram_limit=-1, image_max_tokens=0, attention_type="Auto", tensor_split="", ctx_checkpoints=0, model_shards="", **kwargs):
         # 解析完整模型路径，避免同名冲突
         resolved_model_path = self._resolve_llm_model_path(model)
         if resolved_model_path:
@@ -302,6 +318,21 @@ class omni_llm_model_loader:
         resolved_mmproj_path = self._resolve_llm_model_path(mmproj)
         if resolved_mmproj_path:
             mmproj = resolved_mmproj_path
+
+        # 解析分片GGUF（Qwen4 PLE 表等），支持逗号分隔的相对/绝对路径
+        shard_paths = []
+        if model_shards and model_shards.strip():
+            for item in model_shards.split(","):
+                item = item.strip()
+                if not item:
+                    continue
+                resolved_shard = self._resolve_llm_model_path(item)
+                if not resolved_shard and os.path.isabs(item) and os.path.exists(item):
+                    resolved_shard = os.path.normpath(item)
+                if resolved_shard:
+                    shard_paths.append(resolved_shard)
+                else:
+                    print(f"【分片警告】未找到分片文件：{item}")
 
         # 处理"None"模型的情况
         if model == "None":
@@ -350,6 +381,7 @@ class omni_llm_model_loader:
         is_qwen35 = "qwen35" in model.lower() or "qwen3.5" in model.lower()
         is_qwen36 = "qwen36" in model.lower() or "qwen3.6" in model.lower()
         is_qwen38 = "qwen38" in model.lower() or "qwen3.8" in model.lower()
+        is_qwen4 = "qwen4" in model.lower()
         is_qwen3vl = "qwen3-vl" in model.lower() or "qwen3vl" in model.lower()
         is_qwen36vl = "qwen36-vl" in model.lower() or "qwen3.6-vl" in model.lower()
         is_mimo_vl = "mimo-vl" in model.lower()
@@ -548,6 +580,21 @@ class omni_llm_model_loader:
             if enable_mmproj and image_max_tokens < image_min_tokens:
                 image_max_tokens = image_min_tokens
                 print(f"【GPU模式优化】自动设置image_max_tokens为{image_max_tokens}")
+
+        # 针对Qwen4模型的特殊优化（35B-A3B MoE，原生多模态，支持PLE分片）
+        if is_qwen4:
+            print(f"【GPU模式优化】Qwen4模型启用特殊GPU参数配置")
+            if n_ctx < 8192:
+                print(f"【GPU模式优化】Qwen4模型需要至少8192的上下文长度，自动调整从{n_ctx}到8192")
+                n_ctx = 8192
+            if enable_mmproj:
+                image_min_tokens = 256
+                print(f"【GPU模式优化】Qwen4模型自动设置image_min_tokens为256")
+            if enable_mmproj and image_max_tokens < image_min_tokens:
+                image_max_tokens = image_min_tokens
+                print(f"【GPU模式优化】自动设置image_max_tokens为{image_max_tokens}")
+            if shard_paths:
+                print(f"【Qwen4分片】将附加 {len(shard_paths)} 个分片GGUF：{shard_paths}")
         
         # 自动选择对话格式处理器，多模态功能由用户控制
         chat_handler = get_auto_chat_handler(model)
@@ -571,6 +618,7 @@ class omni_llm_model_loader:
             "attention_type": attention_type,
             "tensor_split": tensor_split,
             "ctx_checkpoints": ctx_checkpoints,
+            "model_shards": shard_paths,
         }
         
         # 构建完整的配置字典（包含所有参数，用于实际加载模型）
@@ -583,6 +631,7 @@ class omni_llm_model_loader:
             "n_batch": n_batch, "n_ubatch": n_ubatch, "n_threads": n_threads,
             "n_threads_batch": n_threads_batch, "attention_type": attention_type,
             "tensor_split": tensor_split, "ctx_checkpoints": ctx_checkpoints,
+            "model_shards": shard_paths,
         }
         
         # 使用compare_config进行比较，确保与IS_CHANGED返回的配置一致

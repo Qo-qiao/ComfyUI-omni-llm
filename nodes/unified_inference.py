@@ -1883,7 +1883,7 @@ class omni_llm_unified_inference:
                 from common import LLAMA_CPP_STORAGE
                 if LLAMA_CPP_STORAGE.current_config:
                     chat_handler = LLAMA_CPP_STORAGE.current_config.get("chat_handler", "")
-                    is_qwen3_series = chat_handler in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen3-VL"]
+                    is_qwen3_series = chat_handler in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen4", "Qwen4-Thinking", "Qwen3-VL"]
                     is_mimo_vl = "mimo" in chat_handler.lower()
                     has_visual = video_input or has_images
                     
@@ -1956,7 +1956,7 @@ class omni_llm_unified_inference:
                 # 使用公开 reset() 而非私有 memory_clear，保证 n_tokens 与原生状态同步
                 try:
                     from common import LLAMA_CPP_STORAGE
-                    if LLAMA_CPP_STORAGE.llm and current_chat_handler in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen3-VL", "MiMo-VL-7B-RL", "MiMo-VL-7B-RL-2508"]:
+                    if LLAMA_CPP_STORAGE.llm and current_chat_handler in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen4", "Qwen4-Thinking", "Qwen3-VL", "MiMo-VL-7B-RL", "MiMo-VL-7B-RL-2508"]:
                         # 清理KV缓存以腾出空间给视频帧
                         LLAMA_CPP_STORAGE.llm.reset()
                         hybrid_cache_mgr = getattr(LLAMA_CPP_STORAGE.llm, '_hybrid_cache_mgr', None)
@@ -1970,7 +1970,7 @@ class omni_llm_unified_inference:
                 qwen3_image_size = image_max_size
                 qwen3_frame_limit = len(video_frames)
                 
-                if current_chat_handler in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen3-VL", "MiMo-VL-7B-RL", "MiMo-VL-7B-RL-2508"]:
+                if current_chat_handler in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen4", "Qwen4-Thinking", "Qwen3-VL", "MiMo-VL-7B-RL", "MiMo-VL-7B-RL-2508"]:
                     # 限制帧数以避免内存不足（每帧大约需要256-512 tokens）
                     qwen3_frame_limit = min(len(video_frames), 8)
                     # 降低图像大小以减少内存使用
@@ -2006,7 +2006,7 @@ class omni_llm_unified_inference:
                 
                 # Qwen3系列模型特殊图像大小优化
                 qwen3_image_size = image_max_size
-                if current_chat_handler in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen3-VL", "MiMo-VL-7B-RL", "MiMo-VL-7B-RL-2508"]:
+                if current_chat_handler in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen4", "Qwen4-Thinking", "Qwen3-VL", "MiMo-VL-7B-RL", "MiMo-VL-7B-RL-2508"]:
                     qwen3_image_size = min(image_max_size, 256)
                     if qwen3_image_size < 128:
                         qwen3_image_size = 128
@@ -2074,7 +2074,7 @@ class omni_llm_unified_inference:
                 if LLAMA_CPP_STORAGE.current_config:
                     enable_mmproj = LLAMA_CPP_STORAGE.current_config.get("enable_mmproj", False)
                     current_chat_handler_name = LLAMA_CPP_STORAGE.current_config.get("chat_handler", "")
-                    is_qwen3_model = current_chat_handler_name in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking"]
+                    is_qwen3_model = current_chat_handler_name in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen4", "Qwen4-Thinking"]
             except Exception as e:
                 pass
 
