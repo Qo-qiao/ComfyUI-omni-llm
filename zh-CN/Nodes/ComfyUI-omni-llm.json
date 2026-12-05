@@ -72,7 +72,8 @@
       "image_max_tokens": "图片最大编码token数",
       "attention_type": "注意力类型",
       "tensor_split": "Tensor分割比例",
-      "ctx_checkpoints": "KV检查点数"
+      "ctx_checkpoints": "KV检查点数",
+      "model_shards": "分片GGUF文件"
     },
     "widgets": {
       "model": "模型文件",
@@ -85,7 +86,8 @@
       "image_max_tokens": "图片最大编码token数",
       "attention_type": "注意力类型",
       "tensor_split": "Tensor分割比例",
-      "ctx_checkpoints": "KV检查点数"
+      "ctx_checkpoints": "KV检查点数",
+      "model_shards": "分片GGUF文件"
     },
     "outputs": {
       "llama_model": "Llama模型"
@@ -103,7 +105,8 @@
       "attention_type": "注意力类型\n• Auto：由llama.cpp按硬件自动选择（推荐）\n• Standard：标准注意力（禁用FlashAttention）\n• Flash：Flash Attention（NVIDIA GPU推荐）",
       "cache_prompt": "缓存提示词\n• 启用后会缓存提示词以提高性能\n• 适用于重复使用相同提示词的场景",
       "tensor_split": "多GPU tensor分割比例\n• 格式：0.5,0.5（单GPU留空）\n• 仅多GPU时使用",
-      "ctx_checkpoints": "KV检查点数（混合注意力模型的KV缓存回滚检查点）\n• 0：推荐，单轮工作流，消除生成结束时的PCIe I/O卡顿\n• 16：多轮对话滑窗模型，启用前缀回滚复用\n• 范围0-64"
+      "ctx_checkpoints": "KV检查点数（混合注意力模型的KV缓存回滚检查点）\n• 0：推荐，单轮工作流，消除生成结束时的PCIe I/O卡顿\n• 16：多轮对话滑窗模型，启用前缀回滚复用\n• 范围0-64",
+      "model_shards": "分片GGUF外部文件（如Qwen4的PLE n-gram嵌入表）\n• 多个文件用英文逗号分隔\n• 相对路径基于LLM模型目录\n• 需要llama-cpp-python 0.4.10+，留空表示不使用"
     }
   },
   "omni_llm_parameters": {
