@@ -32,6 +32,8 @@ from scipy.ndimage import gaussian_filter
 LLAMA_CPP_PYTHON_RELEASES_URL = "https://github.com/JamePeng/llama-cpp-python/releases"
 MIN_LLAMA_CPP_VERSION = "0.4.3"
 MIN_LLAMA_CPP_MTMD_AUDIO_VERSION = "0.4.0"
+# Qwen4（含 PLE 分片/原生视频）需要 0.4.10+；低于该版本时仅提示，不阻断其他模型
+MIN_LLAMA_CPP_QWEN4_VERSION = "0.4.10"
 
 LLAMA_CPP_WHEEL_CONFIG = {
     "Windows": {
@@ -938,7 +940,13 @@ class ChatHandlerManager:
         'qwen3vlthinking': 'Qwen3-VL-Thinking',
         'qwen35': 'Qwen3.5',
         'qwen35thinking': 'Qwen3.5-Thinking',
+        'qwen4': 'Qwen4',
+        'qwen4thinking': 'Qwen4-Thinking',
         'qwen25omni': 'Qwen2.5-Omni',
+        'inkling2mini': 'Inkling-2-Mini',
+        'minicpmocr': 'MiniCPM-OCR-1.0',
+        'lfm3d1': 'LFM3-D1',
+        'lfm3': 'LFM3',
         'qwen35gguf': 'Qwen3.5-GGUF',
         'glm46v': 'GLM-4.6V',
         'glm46vthinking': 'GLM-4.6V-Thinking',
@@ -1183,9 +1191,10 @@ base_models = ["LLaVA-1.6", "nanoLLaVA", "llama-joycaption", "moondream3-preview
                "MiniCPM-Llama3-V 2.5", "Llama-3.2-11B-Vision-Instruct", "CogVLM2", 
                "CogVLM-MOE", "Phi-3.5-vision-instruct", "Phi-3-vision-128k-instruct", 
                "Qwen2.5-VL", "Qwen3-VL", "Qwen3-VL-Thinking", "Qwen3-VL-Chat", "Qwen3-VL-Instruct", 
-               "Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.6-VL", "Qwen3.6-VL-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen2.5-Omni", "MiniCPM-O-4.5", "MiniCPM-O-4.6",
+               "Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.6-VL", "Qwen3.6-VL-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen4", "Qwen4-Thinking", "Qwen2.5-Omni", "MiniCPM-O-4.5", "MiniCPM-O-4.6",
                "LLaMA-3.1-Vision", "olmOCR-2", 
                "InternVL-1.5", "InternVL-2.0", "Yi-VL-2.0", "Gemma-3", "Gemma-4", "Granite-DocLing", 
+               "Inkling-2-Mini", "MiniCPM-OCR-1.0", "LFM3-D1", "LFM3",
                "Lfm-2-VL", "Lfm-2.5-VL", "Llama3-Vision-Alpha", "LLaVA-1.5", "MiniCPM-v2.6", "Obsidian", 
                "Youtu-VL-4B-Instruct", "EraX-VL-7B-V1.5", "MiMo-VL-7B-RL", "MiMo-VL-7B-RL-2508", "Yi-VL-6B",
                "PaddleOCR", "Zen3-VL-I1", "LightOn-OCR-2-1B", "ASID-Captioner-7B"]
@@ -1561,6 +1570,16 @@ MODEL_REGISTRY = [
     # Gemma-4 为视觉+音频全模态，使用自带音频模板的 Gemma4ChatHandler
     ('gemma-4', 'Gemma4ChatHandler', 'Gemma-4', 35),
 
+    # ===== 0.4.9/0.4.10 新增多模态模型（无专用 Handler，走模板驱动 GenericMTMD） =====
+    # Inkling 2 Mini：目标 GGUF + 视觉投影仪，可选 DFlash2/DSpark 草稿（插件不加载外部草稿）
+    ('inkling-2', 'GenericMTMDChatHandler', 'Inkling-2-Mini', 30),
+    ('inkling2', 'GenericMTMDChatHandler', 'Inkling-2-Mini', 30),
+    # MiniCPM-OCR 1.0：通用 MTMD 消息顺序（先图后提示）
+    ('minicpm-ocr', 'GenericMTMDChatHandler', 'MiniCPM-OCR-1.0', 30),
+    # LFM3/LFM3-D1：MTMD 原生 LFM3 图像/视频边界（D1 为决策头，这里仅按多模态聊天骨干登记）
+    ('lfm3-d1', 'GenericMTMDChatHandler', 'LFM3-D1', 30),
+    ('lfm3', 'GenericMTMDChatHandler', 'LFM3', 25),
+
     # ===== Nemotron 系列（libmtmd 运行，无专用 Handler） =====
     # 图像编码由底层 libmtmd 接管（等价于 Llama(mmproj_path=...) 自动创建的 GenericMTMDChatHandler），
     # 必须配合 mmproj 文件，禁止兜底到 LLaVA 等旧式 clip Handler；
@@ -1571,6 +1590,10 @@ MODEL_REGISTRY = [
     ('nemotron', 'GenericMTMDChatHandler', 'Nemotron', 15),
 
     # ===== Qwen 系列 =====
+    # Qwen4-35B-A3B：0.4.10 起支持，复用 Qwen3.5 家族 ChatML/思考模板（原生解析器另支持 Qwen4 工具消息）
+    ('qwen4-thinking', 'Qwen35ChatHandler', 'Qwen4-Thinking', 35),
+    ('qwen4-35b-a3b', 'Qwen35ChatHandler', 'Qwen4', 35),
+    ('qwen4', 'Qwen35ChatHandler', 'Qwen4', 35),
     ('qwen3.6-vl-thinking', 'Qwen3VLChatHandler', 'Qwen3.6-VL-Thinking', 30),
     ('qwen3-vl-thinking', 'Qwen3VLChatHandler', 'Qwen3-VL-Thinking', 30),
     ('qwen3.6-vl', 'Qwen3VLChatHandler', 'Qwen3.6-VL', 25),
@@ -1916,9 +1939,15 @@ class LLAMA_CPP_STORAGE:
             "Qwen3.6-VL-Thinking": "Qwen3VLChatHandler",
             "Qwen3.8": "Qwen35ChatHandler",
             "Qwen3.8-Thinking": "Qwen35ChatHandler",
+            "Qwen4": "Qwen35ChatHandler",
+            "Qwen4-Thinking": "Qwen35ChatHandler",
             "Qwen3-VL": "Qwen3VLChatHandler",
             "Qwen3-VL-Thinking": "Qwen3VLChatHandler",
             "Qwen2.5-VL": "Qwen25VLChatHandler",
+            "Inkling-2-Mini": "GenericMTMDChatHandler",
+            "MiniCPM-OCR-1.0": "GenericMTMDChatHandler",
+            "LFM3-D1": "GenericMTMDChatHandler",
+            "LFM3": "GenericMTMDChatHandler",
              "Qwen2.5-Omni": "GenericMTMDChatHandler",
             "Qwen3-Omni": "GenericMTMDChatHandler",
             "Qwen3-Audio": "GenericMTMDChatHandler",
@@ -1972,6 +2001,8 @@ class LLAMA_CPP_STORAGE:
                 return chat_handler_manager.get_handler("Qwen3VLChatHandler")
             return chat_handler_manager.get_handler("Qwen35ChatHandler")
         if chat_handler_name.startswith("Qwen3.8"):
+            return chat_handler_manager.get_handler("Qwen35ChatHandler")
+        if chat_handler_name.startswith("Qwen4"):
             return chat_handler_manager.get_handler("Qwen35ChatHandler")
         if chat_handler_name.startswith("Qwen3-VL"):
             return chat_handler_manager.get_handler("Qwen3VLChatHandler")
@@ -2043,8 +2074,8 @@ class LLAMA_CPP_STORAGE:
             if chat_handler_name in ["MiniCPM-v4.5", "MiniCPM-v4.5-Thinking", "MiniCPM-v4.6", "MiniCPM-v4.6-Thinking", "MiniCPM-v4.7", "MiniCPM-v4.7-Thinking", "GLM-4.6V", "GLM-4.6V-Thinking"]:
                 init_params["enable_thinking"] = think_mode
             
-            # Qwen3.5/Qwen3.6/Qwen3.8 需要特殊处理
-            if chat_handler_name in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking"]:
+            # Qwen3.5/Qwen3.6/Qwen3.8/Qwen4 需要特殊处理
+            if chat_handler_name in ["Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen4", "Qwen4-Thinking"]:
                 init_params["enable_thinking"] = think_mode
                 # Qwen35ChatHandler可以在没有mmproj的情况下运行（文本模式）
                 if mmproj_path:
@@ -2054,7 +2085,7 @@ class LLAMA_CPP_STORAGE:
                     if image_min_tokens > 0:
                         init_params["image_min_tokens"] = image_min_tokens
                 else:
-                    print(f"【ChatHandler初始化】Qwen3.5/Qwen3.6/Qwen3.8 无mmproj，以纯文本模式运行")
+                    print(f"【ChatHandler初始化】Qwen3.5/Qwen3.6/Qwen3.8/Qwen4 无mmproj，以纯文本模式运行")
             
             if _has_mtmd:
                 if image_max_tokens > 0:
@@ -2263,6 +2294,7 @@ class LLAMA_CPP_STORAGE:
                 "qwen3.6",
                 "qwen38",
                 "qwen3.8",
+                "minicpm-ocr",
             ]
             
             # 检查是否需要mmproj
@@ -2275,12 +2307,13 @@ class LLAMA_CPP_STORAGE:
                     f"【提示】Qwen3.5/Qwen3.6/MiniCPM-O系列是视觉-语言模型，需要mmproj才能正常使用"
                 )
             
-            # Qwen3系列模型（Qwen3.5、Qwen3.6、Qwen3.8）需要特定的ChatHandler来处理消息格式
+            # Qwen3系列模型（Qwen3.5、Qwen3.6、Qwen3.8）与 Qwen4 需要特定的ChatHandler来处理消息格式
             # 注意：Qwen35ChatHandler继承自MTMDChatHandler，需要clip_model_path参数
             # 因此只有在启用mmproj时才初始化ChatHandler，纯文本模型跳过初始化
+            is_qwen4 = "qwen4" in model_lower
             is_qwen3_model = "qwen35" in model_lower or "qwen3.5" in model_lower or \
                             "qwen36" in model_lower or "qwen3.6" in model_lower or \
-                            "qwen38" in model_lower or "qwen3.8" in model_lower
+                            "qwen38" in model_lower or "qwen3.8" in model_lower or is_qwen4
             
             need_chat_handler = enable_mmproj and not is_text_only_model or \
                                 (is_qwen3_model and enable_mmproj)
@@ -2319,7 +2352,6 @@ class LLAMA_CPP_STORAGE:
             is_qwen35 = "qwen35" in model_lower or "qwen3.5" in model_lower
             is_qwen38 = "qwen38" in model_lower or "qwen3.8" in model_lower
             is_mimo_vl = "mimo-vl" in model_lower
-
             if device_mode == "GPU" and (HARDWARE_INFO["has_cuda"] or HARDWARE_INFO["has_rocm"]) and n_gpu_layers > 0:
                 gpu_vram = HARDWARE_INFO["gpu_vram_total"]
                 gpu_vendor = HARDWARE_INFO["gpu_vendor"]
@@ -2334,15 +2366,16 @@ class LLAMA_CPP_STORAGE:
                     recommended_gpu_layers = calculate_vram_layers(model_path, calc_vram, mmproj_size_gb)
                     print(f"【VRAM计算】推荐GPU层数={recommended_gpu_layers}（预算{calc_vram}GB）")
                     
-                    # Qwen3.5/MiMo-VL/Qwen3.6/Qwen3.8模型特殊内存优化：降低GPU层数以确保推理成功
+                    # Qwen3.5/MiMo-VL/Qwen3.6/Qwen3.8/Qwen4模型特殊内存优化：降低GPU层数以确保推理成功
                     is_qwen35_model = "qwen35" in model_lower or "qwen3.5" in model_lower or \
                                       "mimo-vl" in model_lower
                     is_qwen36_model = "qwen36" in model_lower or "qwen3.6" in model_lower
                     is_qwen38_model = "qwen38" in model_lower or "qwen3.8" in model_lower
-                    if (is_qwen35_model or is_qwen36_model or is_qwen38_model) and recommended_gpu_layers > 16:
+                    is_qwen4_model = "qwen4" in model_lower
+                    if (is_qwen35_model or is_qwen36_model or is_qwen38_model or is_qwen4_model) and recommended_gpu_layers > 16:
                         original_layers = recommended_gpu_layers
                         recommended_gpu_layers = min(recommended_gpu_layers, 16)
-                        model_type = "Qwen3.6" if is_qwen36_model else ("Qwen3.8" if is_qwen38_model else "Qwen3.5")
+                        model_type = "Qwen4" if is_qwen4_model else ("Qwen3.6" if is_qwen36_model else ("Qwen3.8" if is_qwen38_model else "Qwen3.5"))
                         print(f"【{model_type}优化】降低GPU层数从{original_layers}到{recommended_gpu_layers}以确保推理成功")
             elif device_mode == "CPU":
                 print(f"【CPU模式】跳过GPU层数计算")
@@ -2382,7 +2415,19 @@ class LLAMA_CPP_STORAGE:
                 if n_ctx < 8192:
                     print(f"【Qwen3.8优化】提高n_ctx从{n_ctx}到8192以满足模型最小要求")
                     n_ctx = 8192
-            
+
+            # Qwen4模型特殊优化（35B-A3B MoE，原生多模态，支持PLE分片）
+            if is_qwen4 and device_mode == "GPU":
+                original_batch = n_batch
+                n_batch = min(n_batch, 512)
+                if original_batch > n_batch:
+                    print(f"【Qwen4优化】降低n_batch从{original_batch}到{n_batch}以确保推理成功")
+                if n_ctx < 8192:
+                    print(f"【Qwen4优化】提高n_ctx从{n_ctx}到8192以满足模型最小要求")
+                    n_ctx = 8192
+                if version.parse(getattr(llama_cpp, "__version__", "0.0.0")) < version.parse(MIN_LLAMA_CPP_QWEN4_VERSION):
+                    print(f"【Qwen4提示】当前llama-cpp-python {getattr(llama_cpp, '__version__', '未知')} 低于 {MIN_LLAMA_CPP_QWEN4_VERSION}，Qwen4/PLE分片可能不可用")
+
             # DeepSeek-V4-Flash模型特殊优化（支持1M上下文长度）
             is_deepseek_v4_flash = "deepseek-v4-flash" in model.lower() or "deepseek_v4_flash" in model.lower()
             if is_deepseek_v4_flash and device_mode == "GPU":
@@ -2437,19 +2482,32 @@ class LLAMA_CPP_STORAGE:
                 "ctx_checkpoints": config.get("ctx_checkpoints", 0),
             }
 
-            # Qwen3.5/Qwen3.6/Qwen3.8模型需要设置chat_format为qwen以确保消息格式正确
+            # 分片 GGUF（Qwen4 等）：外部 PLE n-gram 嵌入表等通过 model_shards 传入
+            model_shards = config.get("model_shards") or []
+            if model_shards:
+                try:
+                    llama_sig = inspect.signature(llama_cpp.Llama.__init__)
+                    if 'model_shards' in llama_sig.parameters:
+                        llama_kwargs["model_shards"] = list(model_shards)
+                        print(f"【分片加载】已附加 {len(model_shards)} 个 GGUF 分片：{model_shards}")
+                    else:
+                        print(f"【分片提示】当前llama-cpp-python不支持model_shards参数（Qwen4/PLE需要 {MIN_LLAMA_CPP_QWEN4_VERSION}+），已忽略")
+                except Exception as e:
+                    print(f"【分片加载】配置失败: {e}")
+
+            # Qwen3.5/Qwen3.6/Qwen3.8/Qwen4模型需要设置chat_format为qwen以确保消息格式正确
             # 当ChatHandler为None时，使用chat_format参数指定消息格式
             is_qwen35_model = "qwen35" in model.lower() or "qwen3.5" in model.lower()
             is_qwen36_model = "qwen36" in model.lower() or "qwen3.6" in model.lower()
             is_qwen38_model = "qwen38" in model.lower() or "qwen3.8" in model.lower()
-            if (is_qwen35_model or is_qwen36_model or is_qwen38_model) and cls.chat_handler is None:
+            if (is_qwen35_model or is_qwen36_model or is_qwen38_model or is_qwen4) and cls.chat_handler is None:
                 try:
                     llama_sig = inspect.signature(llama_cpp.Llama.__init__)
                     if 'chat_format' in llama_sig.parameters:
                         llama_kwargs["chat_format"] = "qwen"
-                        print(f"【Qwen3.5/3.6/3.8优化】已设置chat_format=qwen")
+                        print(f"【Qwen3.5/3.6/3.8/Qwen4优化】已设置chat_format=qwen")
                     else:
-                        print(f"【Qwen3.5/3.6/3.8优化】当前llama-cpp-python版本不支持chat_format参数")
+                        print(f"【Qwen3.5/3.6/3.8/Qwen4优化】当前llama-cpp-python版本不支持chat_format参数")
                 except Exception as e:
                     print(f"【Qwen3.5/3.6/3.8优化】设置chat_format失败: {e}")
 

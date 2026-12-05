@@ -104,7 +104,11 @@ Please check [Node Parameter Guide](./doc/Node_Parameter_Guide.md)
 
 ## Changelog
 
-The following updates are based on llama-cpp-python 0.4.7 version update
+The following updates are based on llama-cpp-python 0.4.10 version update
+
+#### v3.6.1 （2026-12-05）
+
+- **Node Optimization**: Added model_shards parameter, supporting shard GGUF files (e.g., Qwen4's PLE n-gram embedding), added support for qwen4 and lfm3 models (untested)
 
 #### v3.6.0 （2026-11-14）
 
