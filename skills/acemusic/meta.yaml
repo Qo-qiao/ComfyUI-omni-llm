@@ -1,0 +1,18 @@
+display-name-zh: ACE Music 歌曲工坊
+version: 0.2.0
+tag-en: ACE Music, Music, Songwriting, Lyrics, Cover
+tag-cn: ACE Music, 音乐, 歌曲, 歌词, 翻唱
+complete-tags-en:
+- Music / Songwriting
+- Music / Local Generation
+- Music / Cover and Revision
+complete-tags-cn:
+- 音乐 / 歌曲创作
+- 音乐 / 本地生成
+- 音乐 / 翻唱与改编
+summary-en: Turn a song idea, lyrics or reference track into ready-to-run ACE Music commands, cover plans and revision steps.
+summary-cn: 把歌曲想法、歌词或参考曲整理成可直接运行的 ACE Music 命令、翻唱方案与改歌步骤。
+desc-en: Songwriting and local production copilot for the ACE Music V1 Flash command line. Users describe a style, mood, voice, tempo, duration, lyrics or a reference track; the Skill resolves the brief, writes a structured style description and section-tagged lyrics, selects the right run, cover, score, retake or library workflow, and outputs complete copy-pasteable acemusic commands with output paths, seeds, duration, score export and verification steps. It also covers service setup, pause, resume and stop, prompt saving, result interpretation and failure recovery. Best for original songs, instrumentals, covers and revisions on a local machine. It does not render audio inside ComfyUI, edit existing audio files, do mixing or mastering, or perform speech synthesis.
+desc-cn: 面向 ACE Music V1 Flash 命令行的歌曲创作与本地制作助手。用户给出曲风、情绪、人声、速度、时长、歌词或参考曲后，Skill 会整理简报，写出结构化风格描述和带段落标签的歌词，选择 run、cover、score、retake 或曲库管理流程，并输出可直接复制运行的 acemusic 命令，包含输出路径、种子、时长、乐谱导出与验证步骤。同时覆盖服务安装、暂停/继续/停止、提示词保存、结果解读和故障恢复。适用于本地制作原创歌曲、纯音乐、翻唱和改歌，不负责在 ComfyUI 内渲染音频、编辑既有音频文件、混音母带或语音合成。
+source: community
+display-name-en: acemusic
