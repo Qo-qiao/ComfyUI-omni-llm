@@ -1,0 +1,7 @@
+display-name-zh: MAGI-2 视频字幕编译
+tag-cn: MAGI-2, 视频, 提示词, 文生视频, 图生视频
+tag-en: MAGI-2, Video, Prompt, T2V, I2V
+summary-cn: 把自由文本想法或参考图编译成 MAGI-2 可直接生成的结构化 JSON 字幕：T2V 走 global_layer/dynamic_layer 规范，I2V 走 global_caption/reference_bank/shot_timeline 规范，固定 10 秒时长、ID 引用完整性、接触与因果语法、运动幅度控制
+desc-cn: MAGI-2 视频字幕编译器。把用户的自由格式提示词（文生视频）或参考图加提示词（图生视频）转换成一份简洁、专业、可直接生成的 JSON 字幕：严格遵循 global_layer/dynamic_layer（T2V）与 global_caption/reference_bank/shot_timeline（I2V）规范，包含固定 10.0 秒时间轴、主体与物体 ID 链接完整性、硬性要求与软性选择分离、接触与所有权因果语法、运动幅度与镜头规则、紧凑渲染存活条款、内容画像库与最终检查清单。用于撰写、增强或优化 MAGI-2 文生视频、图生视频提示词与字幕。
+display-name-en: MAGI-2 Video Caption Compiler
+desc-en: MAGI-2 video caption compiler. Converts a free-form text idea (text-to-video) or a reference image plus prompt (image-to-video) into one concise, professional, generation-ready JSON caption that follows the exact global_layer/dynamic_layer (T2V) and global_caption/reference_bank/shot_timeline (I2V) schemas, with a fixed 10.0-second timeline, subject and object ID link integrity, hard-requirement preservation, contact and causal grammar, motion-amplitude and camera rules, compact-renderer survival clauses, content profile banks, and final checklists. Use to write, enhance, or optimize MAGI-2 text-to-video and image-to-video captions.
