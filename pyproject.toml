@@ -24,10 +24,10 @@ dependencies = [
 
 [project.optional-dependencies]
 cuda = [
-    "llama-cpp-python>=0.4.3"
+    "llama-cpp-python>=0.4.11"
 ]
 cpu = [
-    "llama-cpp-python>=0.4.3"
+    "llama-cpp-python>=0.4.11"
 ]
 dev = [
     "pytest",

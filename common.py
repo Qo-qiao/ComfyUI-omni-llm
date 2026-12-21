@@ -31,25 +31,29 @@ from scipy.ndimage import gaussian_filter
 
 LLAMA_CPP_PYTHON_RELEASES_URL = "https://github.com/JamePeng/llama-cpp-python/releases"
 MIN_LLAMA_CPP_VERSION = "0.4.3"
+# 自动安装与升级提示使用的推荐版本（不强制老版本用户升级，仅影响新环境自动安装）
+RECOMMENDED_LLAMA_CPP_VERSION = "0.4.11"
 MIN_LLAMA_CPP_MTMD_AUDIO_VERSION = "0.4.0"
 # Qwen4（含 PLE 分片/原生视频）需要 0.4.10+；低于该版本时仅提示，不阻断其他模型
 MIN_LLAMA_CPP_QWEN4_VERSION = "0.4.10"
+# Qwen4 MTP：0.4.11 修复 NextN/输出嵌入维度不一致时的隐藏态分配与缓冲区越界，低版本禁用 MTP
+MIN_LLAMA_CPP_QWEN4_MTP_VERSION = "0.4.11"
 
 LLAMA_CPP_WHEEL_CONFIG = {
     "Windows": {
-        "date_suffix": "20261017",
+        "date_suffix": "20261219",
         "variant": "cu128",
         "filename_pattern": "llama_cpp_python-{version}+{variant}-{py_tag}-{py_tag}-win_amd64.whl",
         "url_pattern": "https://github.com/JamePeng/llama-cpp-python/releases/download/v{version}-{variant}-win-{date_suffix}/{filename}"
     },
     "Linux": {
-        "date_suffix": "20261017",
+        "date_suffix": "20261219",
         "variant": "cu128",
         "filename_pattern": "llama_cpp_python-{version}+{variant}-{py_tag}-{py_tag}-linux_x86_64.whl",
         "url_pattern": "https://github.com/JamePeng/llama-cpp-python/releases/download/v{version}-{variant}-linux-{date_suffix}/{filename}"
     },
     "Darwin": {
-        "date_suffix": "20261016",
+        "date_suffix": "20261219",
         "variant": "Metal",
         "filename_pattern": "llama_cpp_python-{version}-{py_tag}-{py_tag}-macosx_11_0_arm64.whl",
         "url_pattern": "https://github.com/JamePeng/llama-cpp-python/releases/download/v{version}-{variant}-macos-{date_suffix}/{filename}"
@@ -76,12 +80,12 @@ def _get_platform_wheel_url():
     config = LLAMA_CPP_WHEEL_CONFIG.get(system)
     if config:
         filename = config["filename_pattern"].format(
-            version=MIN_LLAMA_CPP_VERSION,
+            version=RECOMMENDED_LLAMA_CPP_VERSION,
             variant=config["variant"],
             py_tag=py_tag
         )
         base_url = config["url_pattern"].format(
-            version=MIN_LLAMA_CPP_VERSION,
+            version=RECOMMENDED_LLAMA_CPP_VERSION,
             variant=config["variant"],
             date_suffix=config["date_suffix"],
             filename=filename
@@ -211,7 +215,7 @@ def _check_and_install_llama_cpp_python():
         
         print(f"【依赖检查】llama-cpp-python 已安装，版本: {current_version}")
         if not is_version_ok:
-            print(f"【升级提示】建议升级到 {MIN_LLAMA_CPP_VERSION}+ 以获得完整功能支持")
+            print(f"【升级提示】建议升级到 {RECOMMENDED_LLAMA_CPP_VERSION}+ 以获得完整功能支持")
         print(f"【升级地址】{LLAMA_CPP_PYTHON_RELEASES_URL}")
         return True
     except ImportError:
@@ -1194,7 +1198,7 @@ base_models = ["LLaVA-1.6", "nanoLLaVA", "llama-joycaption", "moondream3-preview
                "Qwen3.5", "Qwen3.5-Thinking", "Qwen3.6", "Qwen3.6-Thinking", "Qwen3.6-VL", "Qwen3.6-VL-Thinking", "Qwen3.8", "Qwen3.8-Thinking", "Qwen4", "Qwen4-Thinking", "Qwen2.5-Omni", "MiniCPM-O-4.5", "MiniCPM-O-4.6",
                "LLaMA-3.1-Vision", "olmOCR-2", 
                "InternVL-1.5", "InternVL-2.0", "Yi-VL-2.0", "Gemma-3", "Gemma-4", "Granite-DocLing", 
-               "Inkling-2-Mini", "MiniCPM-OCR-1.0", "LFM3-D1", "LFM3",
+               "Inkling-2-Mini", "MiniCPM-OCR-1.0", "LFM3-D1", "LFM3", "Muse Glimmer 1.5",
                "Lfm-2-VL", "Lfm-2.5-VL", "Llama3-Vision-Alpha", "LLaVA-1.5", "MiniCPM-v2.6", "Obsidian", 
                "Youtu-VL-4B-Instruct", "EraX-VL-7B-V1.5", "MiMo-VL-7B-RL", "MiMo-VL-7B-RL-2508", "Yi-VL-6B",
                "PaddleOCR", "Zen3-VL-I1", "LightOn-OCR-2-1B", "ASID-Captioner-7B"]
@@ -1569,6 +1573,12 @@ MODEL_REGISTRY = [
     ('mimo-omni', 'GenericMTMDChatHandler', 'MiMo-Omni', 35),
     # Gemma-4 为视觉+音频全模态，使用自带音频模板的 Gemma4ChatHandler
     ('gemma-4', 'Gemma4ChatHandler', 'Gemma-4', 35),
+
+    # ===== 0.4.11 新增多模态模型（无专用 Handler，走模板驱动 GenericMTMD） =====
+    # Muse Glimmer 1.5：原生图像/视频，<|patch|> 等媒体占位符由 GenericMTMD 自动规范化
+    ('muse-glimmer', 'GenericMTMDChatHandler', 'Muse Glimmer 1.5', 30),
+    ('muse_glimmer', 'GenericMTMDChatHandler', 'Muse Glimmer 1.5', 30),
+    ('muse glimmer', 'GenericMTMDChatHandler', 'Muse Glimmer 1.5', 30),
 
     # ===== 0.4.9/0.4.10 新增多模态模型（无专用 Handler，走模板驱动 GenericMTMD） =====
     # Inkling 2 Mini：目标 GGUF + 视觉投影仪，可选 DFlash2/DSpark 草稿（插件不加载外部草稿）
@@ -1948,6 +1958,7 @@ class LLAMA_CPP_STORAGE:
             "MiniCPM-OCR-1.0": "GenericMTMDChatHandler",
             "LFM3-D1": "GenericMTMDChatHandler",
             "LFM3": "GenericMTMDChatHandler",
+            "Muse Glimmer 1.5": "GenericMTMDChatHandler",
              "Qwen2.5-Omni": "GenericMTMDChatHandler",
             "Qwen3-Omni": "GenericMTMDChatHandler",
             "Qwen3-Audio": "GenericMTMDChatHandler",
@@ -2295,6 +2306,9 @@ class LLAMA_CPP_STORAGE:
                 "qwen38",
                 "qwen3.8",
                 "minicpm-ocr",
+                "muse-glimmer",
+                "muse_glimmer",
+                "muse glimmer",
             ]
             
             # 检查是否需要mmproj
@@ -2314,6 +2328,16 @@ class LLAMA_CPP_STORAGE:
             is_qwen3_model = "qwen35" in model_lower or "qwen3.5" in model_lower or \
                             "qwen36" in model_lower or "qwen3.6" in model_lower or \
                             "qwen38" in model_lower or "qwen3.8" in model_lower or is_qwen4
+
+            # Qwen4 MTP 需要 llama-cpp-python 0.4.11+：
+            # 0.4.11 修复了 NextN 与输出嵌入维度不一致时的隐藏态分配与缓冲区越界问题
+            # （Qwen4-35B-A3B 嵌入宽度 2048、NextN 宽度 8192），低版本直接禁用 MTP
+            if is_qwen4 and is_mtp_model:
+                if version.parse(_llama_cpp_version) >= version.parse(MIN_LLAMA_CPP_QWEN4_MTP_VERSION):
+                    print(f"【Qwen4-MTP】llama-cpp-python {_llama_cpp_version} 已包含 Qwen4 MTP 隐藏态修复，保持启用")
+                else:
+                    print(f"【Qwen4-MTP警告】llama-cpp-python {_llama_cpp_version} 低于 {MIN_LLAMA_CPP_QWEN4_MTP_VERSION}，存在隐藏态分配错误/缓冲区越界风险，已自动禁用 MTP 推测解码（建议升级）")
+                    is_mtp_model = False
             
             need_chat_handler = enable_mmproj and not is_text_only_model or \
                                 (is_qwen3_model and enable_mmproj)
@@ -2633,6 +2657,13 @@ class LLAMA_CPP_STORAGE:
                 # 提前初始化 MTMD 上下文，使 is_support_vision/is_support_audio/is_support_video
                 # 能力标志在首次推理前即为准确值（Omni 模型原生音频输入判定依赖该标志）
                 cls._probe_mtmd_capabilities()
+
+                # MTP 诊断：打印 NextN 隐藏态宽度，便于确认维度是否匹配（0.4.11+）
+                if is_mtp_model and device_mode == "GPU" and hasattr(cls.llm, "n_embd_nextn"):
+                    try:
+                        print(f"【MTP诊断】嵌入宽度={cls.llm.n_embd()}，NextN宽度={cls.llm.n_embd_nextn()}")
+                    except Exception as e:
+                        print(f"【MTP诊断】读取宽度失败（忽略）: {e}")
 
                 # 禁用模型缓存
                 # MODEL_CACHE[cache_key] = cls.llm

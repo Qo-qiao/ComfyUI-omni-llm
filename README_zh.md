@@ -57,7 +57,7 @@ SDXL模型限制提示词长度，为了解决限制问题，提高控制性，�
 
    **安装命令：**
    - 使用以下命令安装：`pip install 下载的文件名.whl`
-   - 例如：`pip install llama_cpp_python-0.4.3+cu128-cp312-cp312-win_amd64.whl`
+   - 例如：`pip install llama_cpp_python-0.4.11+cu128-cp312-cp312-win_amd64.whl`
 
    **版本选择建议：**
    - **CUDA 12.8**：选择`cu128`版本，性能最佳
@@ -108,7 +108,12 @@ SDXL模型限制提示词长度，为了解决限制问题，提高控制性，�
 
 ## 更新日志
 
-以下更新基于 llama-cpp-python 0.4.10 版本更新
+以下更新基于 llama-cpp-python 0.4.11 及以上版本更新
+
+#### v3.6.2 （2026-12-21）
+
+- **节点优化**：新增Muse Glimmer 1.5模型支持（图像/视频，自动匹配GenericMTMDChatHandler并校验mmproj）；Qwen4 MTP新增llama-cpp-python 0.4.11+版本门禁，低版本自动禁用MTP并提示，加载后输出NextN隐藏态宽度诊断
+- **依赖升级**：自动安装与推荐版本升级至llama-cpp-python 0.4.11（适配Qwen4 MTP隐藏态修复、Muse Glimmer 1.5、MTMD Wuffs解码与CJK分词优化），最低兼容版本保持0.4.3；同步更新README、requirements、pyproject版本说明
 
 #### v3.6.1 （2026-12-05）
 

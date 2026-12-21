@@ -52,7 +52,7 @@ If you are not familiar with installing dependencies, it is recommended to use t
 
    **Installation Command:**
    - Install using: `pip install downloaded_filename.whl`
-   - Example: `pip install llama_cpp_python-0.4.3+cu128-cp312-cp312-win_amd64.whl`
+   - Example: `pip install llama_cpp_python-0.4.11+cu128-cp312-cp312-win_amd64.whl`
 
    **Version Selection Recommendations:**
    - **CUDA 12.8**: Select `cu128` version for best performance
@@ -104,7 +104,12 @@ Please check [Node Parameter Guide](./doc/Node_Parameter_Guide.md)
 
 ## Changelog
 
-The following updates are based on llama-cpp-python 0.4.10 version update
+The following updates are based on llama-cpp-python 0.4.11 and above
+
+#### v3.6.2 （2026-12-21）
+
+- **Node Optimization**: Added Muse Glimmer 1.5 support (image/video, auto-matched to GenericMTMDChatHandler with mmproj validation); added a llama-cpp-python 0.4.11+ version gate for Qwen4 MTP (auto-disables MTP with warning on older versions) and NextN hidden-state width diagnostics after model load
+- **Dependency Update**: Updated auto-install and recommended llama-cpp-python version to 0.4.11 (Qwen4 MTP hidden-state fixes, Muse Glimmer 1.5, MTMD Wuffs image decoding and CJK detokenization improvements), keeping minimum compatibility at 0.4.3; updated version notes in README, requirements and pyproject
 
 #### v3.6.1 （2026-12-05）
 
