@@ -195,7 +195,7 @@ class omni_llm_model_loader:
                 "model": (model_list, {"tooltip": "选择要加载的LLM模型文件"}),
                 "enable_mmproj": ("BOOLEAN", {"default": False, "tooltip": "启用多模态功能（需要选择mmproj模型）"}),
                 "mmproj": (mmproj_list, {"default": "None", "tooltip": "选择对应的视觉编码模型文件"}),
-                "mtp_mode": (["Auto", "Enable", "Disable"], {"default": "Auto", "tooltip": "MTP多令牌推测解码：Auto=按模型名自动检测，Enable=强制开启（模型名不含mtp时使用），Disable=强制关闭。MTP+多模态组合需llama-cpp-python 0.4.3+"}),
+                "mtp_mode": (["Auto", "Enable", "Disable"], {"default": "Auto", "tooltip": "MTP多令牌推测解码：Auto=按模型名自动检测，Enable=强制开启（模型名不含mtp时使用），Disable=强制关闭。MTP+多模态组合需llama-cpp-python 0.4.3+；Qwen4 MTP 需 0.4.11+"}),
                 "n_ctx": ("INT", {"default": default_n_ctx, "min": 1024, "max": 327680, "step": 128, "tooltip": "上下文长度，影响可处理的文本长度"}),
                 "n_gpu_layers": ("INT", {"default": default_n_gpu_layers, "min": -1, "max": 1000, "step": 1, "tooltip": "加载到GPU的模型层数，-1=全部加载（GPU模式有效）"}),
                 "vram_limit": ("INT", {"default": default_vram_limit, "min": -1, "max": 24, "step": 1, "tooltip": "显存限制（GB），-1=无限制（GPU模式有效）"}),
